@@ -154,6 +154,7 @@
 #include "flight/imu.h"
 #include "flight/mixer.h"
 #include "flight/pid.h"
+#include "flight/servos.h"
 
 #include "io/gps.h"
 #include "io/vtx.h"
@@ -1781,6 +1782,70 @@ static void osdElementAuxValue(osdElementParms_t *element)
     tfp_sprintf(element->buff, "%c%d", osdConfig()->aux_symbol, osdAuxValue);
 }
 
+static void osdElementServo1State(osdElementParms_t *element)
+{
+    static osdServo1State_e state;
+    static bool stateInitialized;
+
+    int16_t pwm;
+    if (!servoGetOutputPwm(0, &pwm)) {
+        stateInitialized = false;
+        element->drawElement = false;
+        return;
+    }
+
+    const int lowerThreshold = MIN(osdConfig()->servo1_state_pwm_low, osdConfig()->servo1_state_pwm_high);
+    const int upperThreshold = MAX(osdConfig()->servo1_state_pwm_low, osdConfig()->servo1_state_pwm_high);
+    const int hysteresis = MIN(osdConfig()->servo1_state_hysteresis, (upperThreshold - lowerThreshold) / 2);
+
+    if (!stateInitialized) {
+        state = pwm < lowerThreshold ? OSD_SERVO1_STATE_LOW :
+            pwm > upperThreshold ? OSD_SERVO1_STATE_HIGH : OSD_SERVO1_STATE_MID;
+        stateInitialized = true;
+    } else {
+        switch (state) {
+        case OSD_SERVO1_STATE_LOW:
+            if (pwm > upperThreshold + hysteresis) {
+                state = OSD_SERVO1_STATE_HIGH;
+            } else if (pwm >= lowerThreshold + hysteresis) {
+                state = OSD_SERVO1_STATE_MID;
+            }
+            break;
+        case OSD_SERVO1_STATE_HIGH:
+            if (pwm < lowerThreshold - hysteresis) {
+                state = OSD_SERVO1_STATE_LOW;
+            } else if (pwm <= upperThreshold - hysteresis) {
+                state = OSD_SERVO1_STATE_MID;
+            }
+            break;
+        case OSD_SERVO1_STATE_MID:
+        default:
+            if (pwm < lowerThreshold - hysteresis) {
+                state = OSD_SERVO1_STATE_LOW;
+            } else if (pwm > upperThreshold + hysteresis) {
+                state = OSD_SERVO1_STATE_HIGH;
+            }
+            break;
+        }
+    }
+
+    size_t displayWidth = 0;
+    for (unsigned i = 0; i < OSD_SERVO1_STATE_COUNT; i++) {
+        displayWidth = MAX(displayWidth, strnlen(osdConfig()->servo1_state_text[i], OSD_SERVO1_STATE_TEXT_LENGTH));
+    }
+
+    if (!displayWidth) {
+        element->drawElement = false;
+        return;
+    }
+
+    const char *text = osdConfig()->servo1_state_text[state];
+    const size_t textLength = strnlen(text, OSD_SERVO1_STATE_TEXT_LENGTH);
+    memcpy(element->buff, text, textLength);
+    memset(element->buff + textLength, ' ', displayWidth - textLength);
+    element->buff[displayWidth] = '\0';
+}
+
 static void osdElementWarnings(osdElementParms_t *element)
 {
     bool elementBlinking = false;
@@ -1925,6 +1990,7 @@ static const uint8_t osdElementDisplayOrder[] = {
     OSD_TOTAL_FLIGHTS,
 #endif
     OSD_AUX_VALUE,
+    OSD_SERVO1_STATE,
 #ifdef USE_OSD_HD
     OSD_SYS_GOGGLE_VOLTAGE,
     OSD_SYS_VTX_VOLTAGE,
@@ -2072,6 +2138,7 @@ const osdElementDrawFn osdElementDrawFunction[OSD_ITEM_COUNT] = {
     [OSD_TOTAL_FLIGHTS]           = osdElementTotalFlights,
 #endif
     [OSD_AUX_VALUE]               = osdElementAuxValue,
+    [OSD_SERVO1_STATE]            = osdElementServo1State,
 #ifdef USE_MSP_DISPLAYPORT
     [OSD_SYS_GOGGLE_VOLTAGE]      = osdElementSys,
     [OSD_SYS_VTX_VOLTAGE]         = osdElementSys,

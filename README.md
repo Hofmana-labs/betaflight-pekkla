@@ -5,6 +5,9 @@
 
 Betaflight is flight controller software (firmware) used to fly multi-rotor craft and fixed wing craft. Betaflight focuses on flight performance, leading-edge feature additions, and wide target support.
 
+## Hofmana Labs Custom Firmware
+
+This fork carries global custom VTX behavior and a configurable Servo 1 state OSD element for Pekkla flight-controller work. See [Pekkla Custom Betaflight Features](docs/custom-firmware-features.md) for behavior, CLI configuration, affected files, build status, safety notes, bench tests, and rollback instructions.
 
 ## Release Schedule
 

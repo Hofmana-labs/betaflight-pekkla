@@ -47,6 +47,7 @@ extern "C" {
     #include "flight/imu.h"
     #include "flight/mixer.h"
     #include "flight/pid.h"
+    #include "flight/servos.h"
 
     #include "io/beeper.h"
     #include "io/gps.h"
@@ -108,6 +109,8 @@ extern "C" {
     int32_t simulationVerticalSpeed;
     uint16_t simulationCoreTemperature;
     bool simulationGpsHealthy;
+    bool simulationServo1PwmValid;
+    int16_t simulationServo1Pwm;
 }
 
 uint32_t simulationFeatureFlags = FEATURE_GPS;
@@ -137,6 +140,8 @@ void setDefaultSimulationState()
     simulationVerticalSpeed = 0;
     simulationCoreTemperature = 0;
     simulationGpsHealthy = false;
+    simulationServo1PwmValid = false;
+    simulationServo1Pwm = 0;
 
     rcData[PITCH] = 1500;
 
@@ -773,6 +778,72 @@ TEST_F(OsdTest, TestElementRssi)
 }
 
 /*
+ * Tests the physical Servo 1 state OSD element and its hysteresis.
+ */
+TEST_F(OsdTest, TestElementServo1State)
+{
+    // given
+    osdElementConfigMutable()->item_pos[OSD_SERVO1_STATE] = OSD_POS(1, 6) | OSD_PROFILE_1_FLAG;
+    strcpy(osdConfigMutable()->servo1_state_text[OSD_SERVO1_STATE_LOW], "LOW");
+    strcpy(osdConfigMutable()->servo1_state_text[OSD_SERVO1_STATE_MID], "MIDDLE");
+    strcpy(osdConfigMutable()->servo1_state_text[OSD_SERVO1_STATE_HIGH], "HIGH");
+    osdConfigMutable()->servo1_state_pwm_low = 1300;
+    osdConfigMutable()->servo1_state_pwm_high = 1700;
+    osdConfigMutable()->servo1_state_hysteresis = 25;
+
+    osdAnalyzeActiveElements();
+
+    // when no value has been written to physical Servo 1
+    displayClearScreen(&testDisplayPort, DISPLAY_CLEAR_WAIT);
+    osdRefresh();
+
+    // then the element is hidden
+    displayPortTestBufferIsEmpty();
+
+    // when Servo 1 is in the low range
+    simulationServo1PwmValid = true;
+    simulationServo1Pwm = 1000;
+    displayClearScreen(&testDisplayPort, DISPLAY_CLEAR_WAIT);
+    osdRefresh();
+
+    // then the low text is padded to the longest configured text
+    displayPortTestBufferSubstring(1, 6, "LOW   ");
+
+    // and values inside the lower hysteresis band remain low
+    simulationServo1Pwm = 1324;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "LOW   ");
+
+    // and crossing the lower hysteresis boundary selects the middle text
+    simulationServo1Pwm = 1325;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "MIDDLE");
+
+    // and values inside the upper hysteresis band remain in the middle
+    simulationServo1Pwm = 1725;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "MIDDLE");
+
+    // and crossing the upper hysteresis boundary selects and pads the high text
+    simulationServo1Pwm = 1726;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "HIGH  ");
+
+    // and the state remains high until the falling hysteresis boundary is crossed
+    simulationServo1Pwm = 1676;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "HIGH  ");
+
+    simulationServo1Pwm = 1675;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "MIDDLE");
+
+    simulationServo1Pwm = 1274;
+    osdRefresh();
+    displayPortTestBufferSubstring(1, 6, "LOW   ");
+}
+
+/*
  * Tests the instantaneous battery current OSD element.
  */
 TEST_F(OsdTest, TestElementAmperage)
@@ -1292,6 +1363,15 @@ TEST_F(OsdTest, TestHdPositioning)
 // STUBS
 extern "C" {
     bool featureIsEnabled(uint32_t f) { return simulationFeatureFlags & f; }
+
+    bool servoGetOutputPwm(uint8_t outputIndex, int16_t *pwm) {
+        if (outputIndex != 0 || !pwm || !simulationServo1PwmValid) {
+            return false;
+        }
+
+        *pwm = simulationServo1Pwm;
+        return true;
+    }
 
     void beeperConfirmationBeeps(uint8_t) {}
 

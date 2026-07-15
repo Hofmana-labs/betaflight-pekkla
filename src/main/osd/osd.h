@@ -33,6 +33,7 @@
 extern const char * const osdTimerSourceNames[OSD_NUM_TIMER_TYPES];
 
 #define OSD_ELEMENT_BUFFER_LENGTH 32
+#define OSD_SERVO1_STATE_TEXT_LENGTH 16
 
 #define OSD_PROFILE_NAME_LENGTH 16
 
@@ -195,8 +196,16 @@ typedef enum {
     OSD_CUSTOM_MSG2,
     OSD_CUSTOM_MSG3,
     OSD_LIDAR_DIST,
+    OSD_SERVO1_STATE,
     OSD_ITEM_COUNT // MUST BE LAST
 } osd_items_e;
+
+typedef enum {
+    OSD_SERVO1_STATE_LOW,
+    OSD_SERVO1_STATE_MID,
+    OSD_SERVO1_STATE_HIGH,
+    OSD_SERVO1_STATE_COUNT,
+} osdServo1State_e;
 
 // *** IMPORTANT ***
 // Whenever new elements are added to 'osd_items_e', make sure to increment
@@ -363,6 +372,10 @@ typedef struct osdConfig_s {
     uint8_t osd_show_spec_prearm;
 #endif // USE_SPEC_PREARM_SCREEN
     displayPortSeverity_e arming_logo;        // font from which to display logo on arming
+    char servo1_state_text[OSD_SERVO1_STATE_COUNT][OSD_SERVO1_STATE_TEXT_LENGTH + 1];
+    uint16_t servo1_state_pwm_low;
+    uint16_t servo1_state_pwm_high;
+    uint8_t servo1_state_hysteresis;
 } osdConfig_t;
 
 PG_DECLARE(osdConfig_t, osdConfig);

@@ -113,6 +113,11 @@ PG_REGISTER(gimbalConfig_t, gimbalConfig, PG_GIMBAL_CONFIG, 0);
 
 int16_t servo[MAX_SUPPORTED_SERVOS];
 
+static float servoOutputPwm[MAX_SUPPORTED_SERVOS];
+static uint32_t servoOutputWritten;
+
+STATIC_ASSERT(sizeof(servoOutputWritten) * 8 >= MAX_SUPPORTED_SERVOS, servoOutputWritten_is_too_small);
+
 static uint8_t servoRuleCount = 0;
 static servoMixer_t currentServoMixer[MAX_SERVO_RULES];
 static int useServo;
@@ -308,13 +313,33 @@ void servoMixerLoadMix(int index)
     }
 }
 
+static void servoWriteAndTrackOutput(uint8_t index, float value)
+{
+    servoWrite(index, value);
+
+    if (index < MAX_SUPPORTED_SERVOS) {
+        servoOutputPwm[index] = value;
+        servoOutputWritten |= 1U << index;
+    }
+}
+
+bool servoGetOutputPwm(uint8_t outputIndex, int16_t *pwm)
+{
+    if (outputIndex >= MAX_SUPPORTED_SERVOS || !pwm || !(servoOutputWritten & (1U << outputIndex))) {
+        return false;
+    }
+
+    *pwm = lrintf(servoOutputPwm[outputIndex]);
+    return true;
+}
+
 STATIC_UNIT_TESTED void forwardAuxChannelsToServos(uint8_t firstServoIndex)
 {
     // start forwarding from this channel
     int channelOffset = servoConfig()->channelForwardingStartChannel;
     const int maxAuxChannelCount = MIN(MAX_AUX_CHANNEL_COUNT, rxConfig()->max_aux_channel);
     for (int servoOffset = 0; servoOffset < maxAuxChannelCount && channelOffset < MAX_SUPPORTED_RC_CHANNEL_COUNT; servoOffset++) {
-        servoWrite(firstServoIndex + servoOffset, rcData[channelOffset++]);
+        servoWriteAndTrackOutput(firstServoIndex + servoOffset, rcData[channelOffset++]);
     }
 }
 
@@ -326,7 +351,7 @@ STATIC_ASSERT(sizeof(servoWritten) * 8 >= MAX_SUPPORTED_SERVOS, servoWritten_is_
 
 static void writeServoWithTracking(uint8_t index, servoIndex_e servoname)
 {
-    servoWrite(index, servo[servoname]);
+    servoWriteAndTrackOutput(index, servo[servoname]);
     servoWritten |= (1 << servoname);
 }
 
@@ -341,6 +366,8 @@ static void filterServos(void);
 
 void writeServos(void)
 {
+    servoOutputWritten = 0;
+
     servoTable();
     filterServos();
 
@@ -406,7 +433,7 @@ void writeServos(void)
     for (int i = 0; i < MAX_SUPPORTED_SERVOS; i++) {
         const uint8_t channelToForwardFrom = servoParams(i)->forwardFromChannel;
         if ((channelToForwardFrom != CHANNEL_FORWARDING_DISABLED) && !(servoWritten & (1 << i))) {
-            servoWrite(servoIndex++, servo[i]);
+            servoWriteAndTrackOutput(servoIndex++, servo[i]);
         }
     }
 

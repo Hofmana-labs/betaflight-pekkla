@@ -136,6 +136,7 @@ typedef struct servoProfile_s {
 extern int16_t servo[MAX_SUPPORTED_SERVOS];
 
 bool isMixerUsingServos(void);
+bool servoGetOutputPwm(uint8_t outputIndex, int16_t *pwm);
 void writeServos(void);
 void servoMixerLoadMix(int index);
 void loadCustomServoMixer(void);

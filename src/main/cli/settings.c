@@ -1569,6 +1569,12 @@ const clivalue_t valueTable[] = {
 #endif // USE_SPEC_PREARM_SCREEN
     { "osd_tim1",                   VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { 0, INT16_MAX }, PG_OSD_CONFIG, offsetof(osdConfig_t, timers[OSD_TIMER_1]) },
     { "osd_tim2",                   VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { 0, INT16_MAX }, PG_OSD_CONFIG, offsetof(osdConfig_t, timers[OSD_TIMER_2]) },
+    { "osd_servo1_text_low",        VAR_UINT8  | MASTER_VALUE | MODE_STRING, .config.string = { 1, OSD_SERVO1_STATE_TEXT_LENGTH, STRING_FLAGS_NONE }, PG_OSD_CONFIG, offsetof(osdConfig_t, servo1_state_text[OSD_SERVO1_STATE_LOW]) },
+    { "osd_servo1_text_mid",        VAR_UINT8  | MASTER_VALUE | MODE_STRING, .config.string = { 1, OSD_SERVO1_STATE_TEXT_LENGTH, STRING_FLAGS_NONE }, PG_OSD_CONFIG, offsetof(osdConfig_t, servo1_state_text[OSD_SERVO1_STATE_MID]) },
+    { "osd_servo1_text_high",       VAR_UINT8  | MASTER_VALUE | MODE_STRING, .config.string = { 1, OSD_SERVO1_STATE_TEXT_LENGTH, STRING_FLAGS_NONE }, PG_OSD_CONFIG, offsetof(osdConfig_t, servo1_state_text[OSD_SERVO1_STATE_HIGH]) },
+    { "osd_servo1_pwm_low",         VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { PWM_SERVO_MIN, PWM_SERVO_MAX }, PG_OSD_CONFIG, offsetof(osdConfig_t, servo1_state_pwm_low) },
+    { "osd_servo1_pwm_high",        VAR_UINT16 | MASTER_VALUE, .config.minmaxUnsigned = { PWM_SERVO_MIN, PWM_SERVO_MAX }, PG_OSD_CONFIG, offsetof(osdConfig_t, servo1_state_pwm_high) },
+    { "osd_servo1_hysteresis",      VAR_UINT8  | MASTER_VALUE, .config.minmaxUnsigned = { 0, 250 }, PG_OSD_CONFIG, offsetof(osdConfig_t, servo1_state_hysteresis) },
 
     { "osd_vbat_pos",               VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_MAIN_BATT_VOLTAGE]) },
     { "osd_rssi_pos",               VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_RSSI_VALUE]) },
@@ -1668,6 +1674,7 @@ const clivalue_t valueTable[] = {
     { "osd_efficiency_pos",     VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_EFFICIENCY]) },
     { "osd_total_flights_pos",     VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_TOTAL_FLIGHTS]) },
     { "osd_aux_pos",            VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_AUX_VALUE]) },
+    { "osd_servo1_state_pos",   VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_SERVO1_STATE]) },
 
 #ifdef USE_MSP_DISPLAYPORT
     { "osd_sys_goggle_voltage_pos", VAR_UINT16  | MASTER_VALUE, .config.minmaxUnsigned = { 0, OSD_POSCFG_MAX }, PG_OSD_ELEMENT_CONFIG, offsetof(osdElementConfig_t, item_pos[OSD_SYS_GOGGLE_VOLTAGE]) },

@@ -159,9 +159,9 @@ escSensorData_t *osdEscDataCombined;
 
 STATIC_ASSERT(OSD_POS_MAX == OSD_POS(63,31), OSD_POS_MAX_incorrect);
 
-PG_REGISTER_WITH_RESET_FN(osdConfig_t, osdConfig, PG_OSD_CONFIG, 12);
+PG_REGISTER_WITH_RESET_FN(osdConfig_t, osdConfig, PG_OSD_CONFIG, 13);
 
-PG_REGISTER_WITH_RESET_FN(osdElementConfig_t, osdElementConfig, PG_OSD_ELEMENT_CONFIG, 1);
+PG_REGISTER_WITH_RESET_FN(osdElementConfig_t, osdElementConfig, PG_OSD_ELEMENT_CONFIG, 2);
 
 // Controls the display order of the OSD post-flight statistics.
 // Adjust the ordering here to control how the post-flight stats are presented.
@@ -414,6 +414,13 @@ void pgResetFn_osdConfig(osdConfig_t *osdConfig)
     osdConfig->aux_channel = 1;
     osdConfig->aux_scale = 200;
     osdConfig->aux_symbol = 'A';
+
+    strcpy(osdConfig->servo1_state_text[OSD_SERVO1_STATE_LOW], "LOW");
+    strcpy(osdConfig->servo1_state_text[OSD_SERVO1_STATE_MID], "MID");
+    strcpy(osdConfig->servo1_state_text[OSD_SERVO1_STATE_HIGH], "HIGH");
+    osdConfig->servo1_state_pwm_low = 1300;
+    osdConfig->servo1_state_pwm_high = 1700;
+    osdConfig->servo1_state_hysteresis = 25;
 
     // Make it obvious on the configurator that the FC doesn't support HD
 #ifdef USE_OSD_HD
